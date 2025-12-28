@@ -1,0 +1,1838 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="color-scheme" content="light" />
+  <title>내 감정 그래프 | My Emotion Graph</title>
+  <style>
+    :root{
+      --bg1:#f7f7ff;
+      --bg2:#f7fff8;
+      --card:#ffffff;
+      --text:#0f172a;
+      --muted:#64748b;
+      --line:#e2e8f0;
+      --shadow: 0 10px 30px rgba(15, 23, 42, .08);
+      --shadow2: 0 6px 18px rgba(15, 23, 42, .08);
+      --r:18px;
+      --btn:#111827;
+      --btnText:#ffffff;
+      --btnGhost:#ffffff;
+      --focus: 0 0 0 4px rgba(59,130,246,.20);
+      --ok: #10b981;
+      --warn:#f59e0b;
+      --bad:#ef4444;
+      --chip:#f1f5f9;
+      --chipText:#0f172a;
+      --pleasant:#22c55e;
+      --unpleasant:#ef4444;
+      --yellow:#fbbf24;
+      --blue:#60a5fa;
+    }
+    *{ box-sizing:border-box; }
+    html,body{ height:100%; }
+    body{
+      margin:0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, "Apple SD Gothic Neo","Noto Sans KR", Arial, sans-serif;
+      color:var(--text);
+      background:
+        radial-gradient(1200px 600px at 20% 10%, rgba(96,165,250,.20), transparent 60%),
+        radial-gradient(1000px 600px at 80% 0%, rgba(34,197,94,.18), transparent 60%),
+        radial-gradient(900px 600px at 60% 90%, rgba(251,191,36,.16), transparent 60%),
+        linear-gradient(160deg, var(--bg1), var(--bg2));
+    }
+    a{ color:inherit; }
+    .container{
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 18px 14px 28px;
+    }
+    .topbar{
+      display:flex;
+      gap:12px;
+      align-items:center;
+      justify-content:space-between;
+      margin: 10px 0 18px;
+    }
+    .brand{
+      display:flex;
+      gap:10px;
+      align-items:center;
+      user-select:none;
+    }
+    .logo{
+      width:44px;height:44px;border-radius:14px;
+      background: linear-gradient(135deg, rgba(96,165,250,.9), rgba(34,197,94,.85));
+      box-shadow: var(--shadow2);
+      display:grid;place-items:center;
+      color:white;
+      font-weight:800;
+      letter-spacing:-.5px;
+    }
+    .brand h1{
+      margin:0;
+      font-size: 16px;
+      line-height:1.1;
+      letter-spacing:-.3px;
+    }
+    .brand p{
+      margin:0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .pill{
+      background: rgba(255,255,255,.70);
+      border: 1px solid rgba(226,232,240,.8);
+      padding:10px 12px;
+      border-radius: 999px;
+      display:flex;
+      gap:10px;
+      align-items:center;
+      box-shadow: 0 6px 16px rgba(15,23,42,.06);
+      backdrop-filter: blur(8px);
+    }
+    .pill small{ color:var(--muted); }
+    .counter{
+      font-weight:800;
+      letter-spacing:-.2px;
+    }
+    .progress{
+      width:150px;
+      height:10px;
+      border-radius: 999px;
+      background: rgba(226,232,240,.8);
+      overflow:hidden;
+    }
+    .progress > div{
+      height:100%;
+      width: 0%;
+      background: linear-gradient(90deg, rgba(96,165,250,.9), rgba(34,197,94,.9));
+      border-radius: 999px;
+      transition: width .25s ease;
+    }
+
+    .grid{
+      display:grid;
+      gap:14px;
+    }
+    @media (min-width: 900px){
+      .grid.cols2{
+        grid-template-columns: 1.1fr .9fr;
+        align-items:start;
+      }
+    }
+    .card{
+      background: rgba(255,255,255,.78);
+      border: 1px solid rgba(226,232,240,.85);
+      border-radius: var(--r);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(10px);
+    }
+    .card .inner{
+      padding: 16px;
+    }
+    .card h2{
+      margin:0 0 6px;
+      font-size: 18px;
+      letter-spacing:-.4px;
+    }
+    .card p{
+      margin:0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height:1.45;
+    }
+    .hint{
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: rgba(59,130,246,.08);
+      border: 1px solid rgba(59,130,246,.18);
+      color:#1e3a8a;
+      font-size: 12.5px;
+    }
+    .hint b{ font-weight:900; }
+    .warn{
+      background: rgba(245,158,11,.10);
+      border-color: rgba(245,158,11,.22);
+      color:#92400e;
+    }
+
+    .btnRow{
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+      margin-top: 14px;
+    }
+    button{
+      font: inherit;
+      border:0;
+      cursor:pointer;
+    }
+    .btn{
+      border-radius: 14px;
+      padding: 12px 14px;
+      background: var(--btn);
+      color: var(--btnText);
+      font-weight: 800;
+      letter-spacing:-.2px;
+      box-shadow: 0 10px 22px rgba(17,24,39,.22);
+      transition: transform .06s ease, opacity .15s ease, box-shadow .2s ease;
+    }
+    .btn:hover{ box-shadow: 0 12px 26px rgba(17,24,39,.26); }
+    .btn:active{ transform: translateY(1px); }
+    .btn:focus{ outline:none; box-shadow: var(--shadow2), var(--focus); }
+    .btn.secondary{
+      background: rgba(255,255,255,.85);
+      color: var(--text);
+      border: 1px solid rgba(226,232,240,.95);
+      box-shadow: 0 8px 18px rgba(15,23,42,.10);
+    }
+    .btn.ghost{
+      background: rgba(255,255,255,.60);
+      color: var(--text);
+      border: 1px dashed rgba(148,163,184,.9);
+      box-shadow:none;
+    }
+    .btn:disabled{
+      opacity: .45;
+      cursor:not-allowed;
+      box-shadow:none;
+    }
+
+    .list{
+      display:flex;
+      flex-direction:column;
+      gap:10px;
+      margin-top: 12px;
+    }
+    .moment{
+      display:flex;
+      gap:10px;
+      align-items:flex-start;
+      justify-content:space-between;
+      padding: 12px;
+      border-radius: 16px;
+      background: rgba(255,255,255,.85);
+      border: 1px solid rgba(226,232,240,.9);
+    }
+    .momentLeft{
+      display:flex;
+      gap:10px;
+      align-items:flex-start;
+      min-width:0;
+    }
+    .badge{
+      width:42px;height:42px;
+      border-radius: 14px;
+      display:grid;place-items:center;
+      font-weight:900;
+      color:white;
+      flex:0 0 auto;
+      box-shadow: 0 8px 16px rgba(15,23,42,.10);
+    }
+    .badge.pleasant{ background: linear-gradient(135deg, rgba(34,197,94,.95), rgba(96,165,250,.80)); }
+    .badge.unpleasant{ background: linear-gradient(135deg, rgba(239,68,68,.95), rgba(96,165,250,.75)); }
+    .momentMain{
+      min-width:0;
+    }
+    .momentTitle{
+      display:flex;
+      gap:8px;
+      align-items:center;
+      flex-wrap:wrap;
+      font-weight:900;
+      letter-spacing:-.2px;
+    }
+    .chip{
+      display:inline-flex;
+      gap:6px;
+      align-items:center;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: var(--chip);
+      color: var(--chipText);
+      font-size: 12px;
+      border: 1px solid rgba(226,232,240,.9);
+      white-space:nowrap;
+    }
+    .chip.good{ border-color: rgba(34,197,94,.25); background: rgba(34,197,94,.08); }
+    .chip.bad{ border-color: rgba(239,68,68,.25); background: rgba(239,68,68,.08); }
+    .chip.star{ border-color: rgba(251,191,36,.35); background: rgba(251,191,36,.12); }
+    .momentText{
+      margin-top: 6px;
+      color: var(--muted);
+      font-size: 12.5px;
+      overflow:hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 560px;
+    }
+    .momentActions{
+      display:flex;
+      gap:8px;
+      flex:0 0 auto;
+    }
+    .iconBtn{
+      width:40px;height:40px;
+      border-radius: 14px;
+      background: rgba(255,255,255,.85);
+      border: 1px solid rgba(226,232,240,.95);
+      box-shadow: 0 6px 14px rgba(15,23,42,.08);
+      display:grid;place-items:center;
+      transition: transform .06s ease;
+    }
+    .iconBtn:active{ transform: translateY(1px); }
+    .iconBtn:focus{ outline:none; box-shadow: var(--shadow2), var(--focus); }
+    .icon{ font-size: 16px; }
+
+    .screen{ display:none; }
+    .screen.active{ display:block; animation: fadeIn .18s ease-out; }
+    @keyframes fadeIn{
+      from{ opacity:0; transform: translateY(4px); }
+      to{ opacity:1; transform: translateY(0); }
+    }
+
+    .formGrid{
+      display:grid;
+      gap:12px;
+      margin-top: 12px;
+    }
+    .field label{
+      display:block;
+      font-size: 12.5px;
+      color: var(--muted);
+      margin-bottom: 6px;
+      font-weight:800;
+    }
+    select, input[type="text"]{
+      width:100%;
+      padding: 12px 12px;
+      border-radius: 14px;
+      border: 1px solid rgba(226,232,240,.95);
+      background: rgba(255,255,255,.92);
+      box-shadow: 0 8px 16px rgba(15,23,42,.06);
+      font: inherit;
+      outline:none;
+      transition: box-shadow .15s ease;
+    }
+    select:focus, input[type="text"]:focus{
+      box-shadow: 0 8px 16px rgba(15,23,42,.06), var(--focus);
+    }
+    .smallNote{
+      margin-top: 6px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .emotionGrid{
+      display:grid;
+      grid-template-columns: repeat(2, minmax(0,1fr));
+      gap:10px;
+      margin-top: 8px;
+    }
+    @media(min-width:600px){
+      .emotionGrid{ grid-template-columns: repeat(3, minmax(0,1fr)); }
+    }
+    .emotionCard{
+      text-align:left;
+      padding: 12px;
+      border-radius: 16px;
+      border: 1px solid rgba(226,232,240,.95);
+      background: rgba(255,255,255,.88);
+      box-shadow: 0 8px 16px rgba(15,23,42,.06);
+      transition: transform .08s ease, box-shadow .2s ease, border-color .2s ease;
+      min-height: 68px;
+    }
+    .emotionCard:hover{ box-shadow: 0 10px 18px rgba(15,23,42,.08); }
+    .emotionCard:active{ transform: translateY(1px); }
+    .emotionCard.selected{
+      border-color: rgba(59,130,246,.55);
+      box-shadow: 0 10px 20px rgba(59,130,246,.15);
+    }
+    .emotionTop{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:10px;
+    }
+    .emotionKR{
+      font-weight: 950;
+      letter-spacing:-.3px;
+    }
+    .emotionEN{
+      font-size: 12px;
+      color: var(--muted);
+      font-weight:800;
+    }
+    .tag{
+      font-size: 11px;
+      font-weight:900;
+      padding: 5px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(226,232,240,.95);
+      background: rgba(241,245,249,.8);
+      white-space:nowrap;
+    }
+    .tag.good{ background: rgba(34,197,94,.10); border-color: rgba(34,197,94,.20); color:#166534; }
+    .tag.bad{ background: rgba(239,68,68,.10); border-color: rgba(239,68,68,.20); color:#7f1d1d; }
+
+    .intensityRow{
+      display:flex;
+      gap:8px;
+      flex-wrap:wrap;
+      margin-top: 8px;
+    }
+    .intBtn{
+      flex: 1 1 0;
+      min-width: 54px;
+      padding: 10px 10px;
+      border-radius: 14px;
+      border: 1px solid rgba(226,232,240,.95);
+      background: rgba(255,255,255,.88);
+      box-shadow: 0 8px 16px rgba(15,23,42,.06);
+      font-weight: 950;
+      transition: transform .08s ease, border-color .2s ease, box-shadow .2s ease;
+      text-align:center;
+    }
+    .intBtn small{
+      display:block;
+      font-size: 10.5px;
+      font-weight:900;
+      color: var(--muted);
+      margin-top: 2px;
+      letter-spacing:-.2px;
+    }
+    .intBtn.selected{
+      border-color: rgba(59,130,246,.55);
+      box-shadow: 0 10px 20px rgba(59,130,246,.15);
+    }
+    .toast{
+      position: fixed;
+      left: 50%;
+      bottom: 20px;
+      transform: translateX(-50%);
+      background: rgba(15,23,42,.92);
+      color: white;
+      padding: 10px 12px;
+      border-radius: 14px;
+      box-shadow: 0 18px 40px rgba(15,23,42,.25);
+      font-size: 13px;
+      opacity:0;
+      pointer-events:none;
+      transition: opacity .2s ease, transform .2s ease;
+      max-width: min(520px, 92vw);
+      text-align:center;
+    }
+    .toast.show{
+      opacity:1;
+      transform: translateX(-50%) translateY(-2px);
+    }
+
+    .canvasWrap{
+      position:relative;
+      width:100%;
+      overflow:hidden;
+      border-radius: 18px;
+      border: 1px solid rgba(226,232,240,.95);
+      background: rgba(255,255,255,.90);
+      box-shadow: 0 10px 22px rgba(15,23,42,.10);
+    }
+    canvas{ width:100%; height:auto; display:block; }
+    .tooltip{
+      position:absolute;
+      left: 14px;
+      top: 14px;
+      max-width: 360px;
+      background: rgba(255,255,255,.92);
+      border: 1px solid rgba(226,232,240,.95);
+      border-radius: 16px;
+      box-shadow: var(--shadow2);
+      padding: 10px 12px;
+      font-size: 12.5px;
+      display:none;
+      backdrop-filter: blur(10px);
+    }
+    .tooltip b{ font-weight:950; }
+    .tooltip .row{ margin-top:4px; color:var(--muted); }
+    .kbd{
+      font-size: 11px;
+      background: rgba(241,245,249,.9);
+      border: 1px solid rgba(226,232,240,.95);
+      padding: 2px 6px;
+      border-radius: 8px;
+      color: var(--muted);
+      font-weight:900;
+    }
+
+    .sentList{
+      display:flex;
+      flex-direction:column;
+      gap:10px;
+      margin-top: 12px;
+    }
+    .sentCard{
+      padding: 12px;
+      border-radius: 16px;
+      background: rgba(255,255,255,.86);
+      border: 1px solid rgba(226,232,240,.95);
+      box-shadow: 0 8px 16px rgba(15,23,42,.06);
+      display:flex;
+      gap:10px;
+      align-items:flex-start;
+      justify-content:space-between;
+    }
+    .sentText{
+      font-size: 13px;
+      line-height: 1.45;
+      color: var(--text);
+      word-break: break-word;
+    }
+    .radioGrid{
+      display:grid;
+      gap:10px;
+      margin-top: 12px;
+    }
+    .radioRow{
+      display:grid;
+      gap:8px;
+    }
+    .radioRow .opts{
+      display:flex;
+      gap:8px;
+      flex-wrap:wrap;
+    }
+    .opt{
+      display:flex;
+      gap:8px;
+      align-items:center;
+      padding: 10px 12px;
+      border-radius: 16px;
+      border: 1px solid rgba(226,232,240,.95);
+      background: rgba(255,255,255,.86);
+      box-shadow: 0 8px 16px rgba(15,23,42,.06);
+      cursor:pointer;
+      user-select:none;
+      font-weight:900;
+    }
+    .opt input{ accent-color: #2563eb; }
+    .footer{
+      margin-top: 18px;
+      padding: 14px 16px;
+      border-radius: 18px;
+      border: 1px solid rgba(226,232,240,.85);
+      background: rgba(255,255,255,.65);
+      color: var(--muted);
+      font-size: 12.5px;
+      line-height:1.5;
+    }
+    .footer h3{
+      margin:0 0 8px;
+      color: var(--text);
+      font-size: 13.5px;
+      letter-spacing:-.2px;
+    }
+    .footer ul{ margin: 6px 0 0 18px; padding:0; }
+    .footer li{ margin: 4px 0; }
+
+    .divider{
+      height:1px;
+      background: rgba(226,232,240,.85);
+      margin: 14px 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="topbar">
+      <div class="brand" role="banner" aria-label="내 감정 그래프">
+        <div class="logo" aria-hidden="true">ME</div>
+        <div>
+          <h1>내 감정 그래프 <span style="font-weight:900;color:#64748b;">| My Emotion Graph</span></h1>
+          <p>영어(초급)로 내 마음을 안전하게 표현해요</p>
+        </div>
+      </div>
+
+      <div class="pill" aria-label="선택 현황">
+        <div>
+          <div class="counter">선택됨: <span id="countNow">0</span> / 8</div>
+          <small>최소 4개부터 그래프 만들기 가능</small>
+        </div>
+        <div class="progress" aria-hidden="true"><div id="progressBar"></div></div>
+      </div>
+    </div>
+
+    <!-- Screens -->
+    <div id="screenWelcome" class="screen active">
+      <div class="card">
+        <div class="inner">
+          <h2>시작하기 전에</h2>
+          <p>
+            이 활동은 <b>평가(점수)</b>가 아니에요. <b>이름/학번/실제 친구 이름</b>은 쓰지 않아요.<br/>
+            철자나 문법은 완벽하지 않아도 괜찮아요. <b>단어 하나만 써도 OK!</b>
+          </p>
+          <div class="hint warn" style="margin-top:12px;">
+            ✅ 기억하기: 감정은 “좋다/나쁘다”가 아니라 <b>정보</b>예요. 지금 내 상태를 알아차리는 연습을 해요.
+          </div>
+          <div class="btnRow">
+            <button class="btn" id="btnStart">시작하기</button>
+            <button class="btn secondary" id="btnLoadDemo" title="연습용 예시를 넣습니다(수업 시에는 사용하지 않아도 됩니다).">연습 예시 넣기</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="footer">
+        <h3>이 앱에서 하는 일</h3>
+        <ul>
+          <li>1~12월 중 의미 있었던 순간을 <b>4~8개</b> 고르기</li>
+          <li>각 순간에 감정(한글+영어)과 강도(1~5) 선택하기</li>
+          <li>그래프로 보고, 영어 문장을 자동으로 만들기</li>
+          <li>마지막에 한 문장 성찰로 마무리하기</li>
+        </ul>
+      </div>
+    </div>
+
+    <div id="screenDashboard" class="screen">
+      <div class="grid cols2">
+        <div class="card">
+          <div class="inner">
+            <h2>내 순간 목록</h2>
+            <p>의미 있었던 순간을 최소 4개, 최대 8개까지 기록해요.</p>
+
+            <div class="hint" style="margin-top:12px;">
+              <b>실제 이름은 쓰지 않아요.</b> 사건은 짧게(10~30자) 써도 되고, 안 써도 돼요.
+            </div>
+
+            <div class="list" id="momentList"></div>
+
+            <div class="btnRow">
+              <button class="btn" id="btnAddMoment">순간 추가</button>
+              <button class="btn secondary" id="btnGraph">그래프 만들기</button>
+              <button class="btn secondary" id="btnSentences">문장 만들기</button>
+              <button class="btn ghost" id="btnReflection">성찰하기</button>
+            </div>
+
+            <div class="hint warn" id="dashMsg" style="display:none;"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="inner">
+            <h2>도움말</h2>
+            <p>감정은 ‘기분 좋음/힘듦’ + ‘에너지(강도)’로 볼 수 있어요.</p>
+
+            <div class="divider"></div>
+
+            <div class="hint" style="margin-top:0;">
+              <b>그래프 읽는 법</b><br/>
+              • 위쪽: 기분 좋음(Pleasant) + 에너지(1~5)<br/>
+              • 아래쪽: 기분 힘듦(Unpleasant) + 에너지(1~5)<br/>
+              • 같은 감정도 강도가 다를 수 있어요.
+            </div>
+
+            <div class="hint warn" style="margin-top:12px;">
+              <b>별표(★)</b>는 “가장 중요한 4개”를 표시하는 기능이에요(선택).<br/>
+              성찰할 때 도움이 됩니다.
+            </div>
+
+            <div class="divider"></div>
+
+            <p style="margin:0;color:var(--muted);font-size:12.5px;">
+              팁: 영어는 감정 단어만 정확히 고르면 충분해요. 문장은 자동으로 만들어줘요.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="screenEdit" class="screen">
+      <div class="card">
+        <div class="inner">
+          <h2 id="editTitle">순간 추가</h2>
+          <p>아래는 “고르기” 중심이에요. 철자나 문법은 완벽하지 않아도 괜찮아요.</p>
+
+          <div class="hint warn" style="margin-top:12px;">
+            ✅ 안내: 사건에는 <b>실제 이름</b>을 쓰지 않아요. (예: “친구와 화해”, “시험”, “체육대회”)
+          </div>
+
+          <div class="formGrid">
+            <div class="field">
+              <label for="monthSelect">월 선택</label>
+              <select id="monthSelect">
+                <option value="">월을 선택해 주세요</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="eventInput">사건(선택)</label>
+              <input id="eventInput" type="text" maxlength="60" placeholder="예: 체육대회, 시험, 친구와 화해" />
+              <div class="smallNote">짧게 써도 되고, 안 써도 돼요. (추천 10~30자)</div>
+            </div>
+
+            <div class="field">
+              <label>감정 선택 (한글 크게, 영어 작게)</label>
+              <div class="emotionGrid" id="emotionGrid"></div>
+              <div class="smallNote">영어는 감정 단어만 정확히 골라도 충분해요.</div>
+            </div>
+
+            <div class="field">
+              <label>강도(에너지) 선택 (1~5)</label>
+              <div class="intensityRow" id="intensityRow"></div>
+              <div class="smallNote">1=잔잔, 3=보통, 5=아주 강함</div>
+            </div>
+
+            <div class="field">
+              <label>★ 중요 4개 표시(선택)</label>
+              <div class="hint" style="margin-top:0;">
+                체크하면 “나에게 특히 중요한 순간”으로 표시돼요.<br/>
+                별표는 최대 4개까지만 가능해요.
+              </div>
+              <div class="btnRow" style="margin-top:10px;">
+                <button class="btn secondary" id="btnToggleStar">별표: 꺼짐</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="btnRow">
+            <button class="btn" id="btnSaveMoment">저장하기</button>
+            <button class="btn secondary" id="btnCancelEdit">취소</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="screenGraph" class="screen">
+      <div class="card">
+        <div class="inner">
+          <h2>내 감정 그래프</h2>
+          <p>점이 많아도 괜찮아요. 강도 4~5인 점만 기본 라벨이 보이고, 점을 누르면 자세히 보여요.</p>
+
+          <div class="hint" style="margin-top:12px;">
+            <b>팁</b> 점을 클릭/탭하면 정보가 나타나요. <span class="kbd">ESC</span>를 누르면 닫혀요.
+          </div>
+
+          <div style="margin-top:12px;" class="canvasWrap">
+            <canvas id="graphCanvas" width="900" height="520" aria-label="감정 그래프"></canvas>
+            <div id="graphTooltip" class="tooltip" role="status" aria-live="polite"></div>
+          </div>
+
+          <div class="btnRow">
+            <button class="btn secondary" id="btnBackFromGraph">뒤로</button>
+            <button class="btn" id="btnSavePNG">PNG로 저장</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="screenSentences" class="screen">
+      <div class="card">
+        <div class="inner">
+          <h2>영어 문장 만들기</h2>
+          <p>문장 틀: <b>In [Month], I felt [emotion] because [event].</b></p>
+
+          <div class="hint warn" style="margin-top:12px;">
+            사건을 안 쓴 경우에는 자동으로 <b>a school event</b>가 들어가요.
+          </div>
+
+          <div class="btnRow">
+            <button class="btn secondary" id="btnBackFromSentences">뒤로</button>
+            <button class="btn" id="btnCopyAll">전체 복사</button>
+          </div>
+
+          <div class="sentList" id="sentenceList"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="screenReflection" class="screen">
+      <div class="card">
+        <div class="inner">
+          <h2>성찰하기</h2>
+          <p>선택해서 한 문장으로 마무리해요. (평가 아님)</p>
+
+          <div class="radioGrid">
+            <div class="radioRow">
+              <div style="font-weight:950;letter-spacing:-.2px;">① 올해 내 기분은…</div>
+              <div class="opts" id="overallOpts"></div>
+            </div>
+
+            <div class="radioRow">
+              <div style="font-weight:950;letter-spacing:-.2px;">② 내년에 나는…</div>
+              <div class="opts" id="nextOpts"></div>
+            </div>
+          </div>
+
+          <div class="hint" style="margin-top:12px;">
+            <b>최종 문장</b><br/>
+            <div id="finalReflectionText" style="margin-top:6px;color:var(--text);font-weight:900;"></div>
+          </div>
+
+          <div class="btnRow">
+            <button class="btn secondary" id="btnBackFromReflection">뒤로</button>
+            <button class="btn" id="btnCopyReflection">성찰 문장 복사</button>
+            <button class="btn ghost" id="btnReset">처음부터 다시(초기화)</button>
+          </div>
+
+          <div class="footer" style="margin-top:14px;">
+            <h3>교사용 안내(Teacher Guide)</h3>
+            <ul>
+              <li>운영 순서: <b>대시보드 → 순간 추가(4~8개) → 그래프 → 문장 → 성찰</b></li>
+              <li>학생 멘트: “단어 하나만 써도 돼요”, “철자 틀려도 괜찮아요”, “이건 평가가 아니에요”</li>
+              <li>초기화: 이 화면의 <b>‘처음부터 다시(초기화)’</b> 버튼(확인 팝업 있음)</li>
+            </ul>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" aria-live="polite"></div>
+  </div>
+
+  <script>
+    // =========================================================
+    // Data model & storage (localStorage only)
+    // =========================================================
+    const STORE_KEY = "megraph_v1";
+    /** @type {{ moments: Moment[] }} */
+    let state = { moments: [] };
+
+    /**
+     * @typedef {{
+     *  id: string,
+     *  month: number,
+     *  event: string,
+     *  emotionId: string,
+     *  intensity: number,
+     *  pleasant: boolean,
+     *  starred: boolean,
+     *  createdAt: number
+     * }} Moment
+     */
+
+    const EMOTIONS = [
+      // Pleasant
+      { id:"happy",   kr:"기쁜",   en:"happy",   pleasant:true,  icon:"😊" },
+      { id:"excited", kr:"신난",   en:"excited", pleasant:true,  icon:"✨" },
+      { id:"proud",   kr:"뿌듯한", en:"proud",   pleasant:true,  icon:"🏆" },
+      { id:"calm",    kr:"차분한", en:"calm",    pleasant:true,  icon:"🌿" },
+      { id:"relaxed", kr:"편안한", en:"relaxed", pleasant:true,  icon:"🫧" },
+      { id:"okay",    kr:"괜찮은", en:"okay",    pleasant:true,  icon:"🙂" },
+      // Unpleasant
+      { id:"sad",     kr:"슬픈",   en:"sad",     pleasant:false, icon:"😢" },
+      { id:"angry",   kr:"화난",   en:"angry",   pleasant:false, icon:"🔥" },
+      { id:"nervous", kr:"긴장한", en:"nervous", pleasant:false, icon:"😳" },
+      { id:"worried", kr:"걱정되는",en:"worried",pleasant:false, icon:"☁️" },
+      { id:"tired",   kr:"피곤한", en:"tired",   pleasant:false, icon:"🥱" },
+      { id:"bored",   kr:"지루한", en:"bored",   pleasant:false, icon:"😐" },
+      { id:"so-so",   kr:"그저 그런",en:"so-so",pleasant:false, icon:"😶" }, // treat as unpleasant low-energy
+    ];
+
+    const INTENSITY_LABELS = [
+      { v:1, label:"잔잔", desc:"조용하게 느껴짐" },
+      { v:2, label:"약함", desc:"조금 느껴짐" },
+      { v:3, label:"보통", desc:"딱 적당함" },
+      { v:4, label:"강함", desc:"크게 느껴짐" },
+      { v:5, label:"아주 강함", desc:"아주 크게 느껴짐" },
+    ];
+
+    function uid(){
+      return "m_" + Math.random().toString(16).slice(2) + "_" + Date.now().toString(16);
+    }
+
+    function load(){
+      try{
+        const raw = localStorage.getItem(STORE_KEY);
+        if(raw){
+          const parsed = JSON.parse(raw);
+          if(parsed && Array.isArray(parsed.moments)){
+            state.moments = parsed.moments;
+          }
+        }
+      }catch(e){
+        console.warn("load failed", e);
+      }
+    }
+    function save(){
+      localStorage.setItem(STORE_KEY, JSON.stringify(state));
+    }
+
+    // =========================================================
+    // UI helpers
+    // =========================================================
+    const screens = {
+      welcome: document.getElementById("screenWelcome"),
+      dashboard: document.getElementById("screenDashboard"),
+      edit: document.getElementById("screenEdit"),
+      graph: document.getElementById("screenGraph"),
+      sentences: document.getElementById("screenSentences"),
+      reflection: document.getElementById("screenReflection"),
+    };
+
+    function showScreen(name){
+      Object.values(screens).forEach(s => s.classList.remove("active"));
+      screens[name].classList.add("active");
+      window.scrollTo({ top:0, behavior:"instant" });
+    }
+
+    const toastEl = document.getElementById("toast");
+    let toastTimer = null;
+    function toast(msg){
+      clearTimeout(toastTimer);
+      toastEl.textContent = msg;
+      toastEl.classList.add("show");
+      toastTimer = setTimeout(()=> toastEl.classList.remove("show"), 2200);
+    }
+
+    function byId(id){ return document.getElementById(id); }
+
+    function momentCount(){
+      return state.moments.length;
+    }
+    function starCount(){
+      return state.moments.filter(m => m.starred).length;
+    }
+
+    // Progress bar
+    const countNowEl = byId("countNow");
+    const progressBar = byId("progressBar");
+
+    function updateTopbar(){
+      const n = momentCount();
+      countNowEl.textContent = String(n);
+      const pct = Math.max(0, Math.min(100, (n/8)*100));
+      progressBar.style.width = pct + "%";
+    }
+
+    // =========================================================
+    // Dashboard
+    // =========================================================
+    const momentListEl = byId("momentList");
+    const dashMsg = byId("dashMsg");
+
+    const btnAddMoment = byId("btnAddMoment");
+    const btnGraph = byId("btnGraph");
+    const btnSentences = byId("btnSentences");
+    const btnReflection = byId("btnReflection");
+
+    function getEmotion(emotionId){
+      return EMOTIONS.find(e => e.id === emotionId);
+    }
+
+    function sortMoments(){
+      // Sort by month asc, then createdAt asc
+      state.moments.sort((a,b)=> (a.month - b.month) || (a.createdAt - b.createdAt));
+    }
+
+    function renderDashboard(){
+      updateTopbar();
+
+      sortMoments();
+
+      momentListEl.innerHTML = "";
+      if(state.moments.length === 0){
+        const empty = document.createElement("div");
+        empty.className = "hint";
+        empty.innerHTML = "<b>아직 기록이 없어요.</b><br/>‘순간 추가’ 버튼을 눌러 시작해볼까요?";
+        momentListEl.appendChild(empty);
+      } else {
+        state.moments.forEach(m => {
+          const emo = getEmotion(m.emotionId);
+          const div = document.createElement("div");
+          div.className = "moment";
+
+          const badge = document.createElement("div");
+          badge.className = "badge " + (m.pleasant ? "pleasant" : "unpleasant");
+          badge.textContent = String(m.month);
+
+          const title = document.createElement("div");
+          title.className = "momentTitle";
+          title.innerHTML = `
+            <span>${emo ? (emo.icon + " " + emo.kr) : "감정"}</span>
+            <span class="chip ${m.pleasant ? "good":"bad"}">${m.pleasant ? "기분 좋음" : "기분 힘듦"}</span>
+            <span class="chip">강도 ${m.intensity}</span>
+            ${m.starred ? `<span class="chip star">★ 중요</span>` : ``}
+          `;
+
+          const text = document.createElement("div");
+          text.className = "momentText";
+          text.textContent = m.event?.trim() ? m.event.trim() : "사건 입력 없음(괜찮아요)";
+
+          const left = document.createElement("div");
+          left.className = "momentLeft";
+          const main = document.createElement("div");
+          main.className = "momentMain";
+          main.appendChild(title);
+          main.appendChild(text);
+
+          left.appendChild(badge);
+          left.appendChild(main);
+
+          const actions = document.createElement("div");
+          actions.className = "momentActions";
+
+          const btnStar = document.createElement("button");
+          btnStar.className = "iconBtn";
+          btnStar.title = "별표(중요 4개) 표시/해제";
+          btnStar.innerHTML = `<span class="icon">${m.starred ? "★" : "☆"}</span>`;
+          btnStar.onclick = () => toggleStarFor(m.id, true);
+
+          const btnEdit = document.createElement("button");
+          btnEdit.className = "iconBtn";
+          btnEdit.title = "수정";
+          btnEdit.innerHTML = `<span class="icon">✏️</span>`;
+          btnEdit.onclick = () => openEditor(m.id);
+
+          const btnDel = document.createElement("button");
+          btnDel.className = "iconBtn";
+          btnDel.title = "삭제";
+          btnDel.innerHTML = `<span class="icon">🗑️</span>`;
+          btnDel.onclick = () => deleteMoment(m.id);
+
+          actions.appendChild(btnStar);
+          actions.appendChild(btnEdit);
+          actions.appendChild(btnDel);
+
+          div.appendChild(left);
+          div.appendChild(actions);
+
+          momentListEl.appendChild(div);
+        });
+      }
+
+      // Button states
+      const n = momentCount();
+      const minOk = n >= 4;
+      const maxOk = n < 8;
+
+      btnAddMoment.disabled = !maxOk;
+      btnGraph.disabled = !minOk;
+      btnSentences.disabled = !minOk;
+      btnReflection.disabled = !minOk;
+
+      // Dashboard message
+      dashMsg.style.display = "none";
+      if(!minOk){
+        dashMsg.style.display = "block";
+        dashMsg.className = "hint warn";
+        dashMsg.innerHTML = `최소 <b>4개</b>는 선택해 주세요 🙂 (현재 ${n}개)`;
+      } else if(!maxOk){
+        dashMsg.style.display = "block";
+        dashMsg.className = "hint";
+        dashMsg.innerHTML = `이미 충분히 선택했어요 🙂 (최대 8개) <b>수정</b>하거나 <b>삭제</b>할 수 있어요.`;
+      }
+    }
+
+    function deleteMoment(id){
+      const m = state.moments.find(x => x.id === id);
+      if(!m) return;
+      if(!confirm("이 순간을 삭제할까요?")) return;
+      state.moments = state.moments.filter(x => x.id !== id);
+      save();
+      renderDashboard();
+      toast("삭제했어요.");
+    }
+
+    function toggleStarFor(id, silent=false){
+      const m = state.moments.find(x => x.id === id);
+      if(!m) return;
+      if(m.starred){
+        m.starred = false;
+        save();
+        renderDashboard();
+        if(!silent) toast("별표를 해제했어요.");
+        return;
+      }
+      // turning on
+      if(starCount() >= 4){
+        toast("별표는 최대 4개까지 가능해요 🙂");
+        return;
+      }
+      m.starred = true;
+      save();
+      renderDashboard();
+      if(!silent) toast("별표를 표시했어요.");
+    }
+
+    // =========================================================
+    // Editor (Add/Edit)
+    // =========================================================
+    const editTitle = byId("editTitle");
+    const monthSelect = byId("monthSelect");
+    const eventInput = byId("eventInput");
+    const emotionGrid = byId("emotionGrid");
+    const intensityRow = byId("intensityRow");
+    const btnSaveMoment = byId("btnSaveMoment");
+    const btnCancelEdit = byId("btnCancelEdit");
+    const btnToggleStar = byId("btnToggleStar");
+
+    let editingId = null;
+    let formEmotionId = null;
+    let formIntensity = null;
+    let formStarred = false;
+
+    function initMonthOptions(){
+      for(let i=1;i<=12;i++){
+        const opt = document.createElement("option");
+        opt.value = String(i);
+        opt.textContent = `${i}월`;
+        monthSelect.appendChild(opt);
+      }
+    }
+
+    function renderEmotionGrid(){
+      emotionGrid.innerHTML = "";
+      EMOTIONS.forEach(e => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "emotionCard";
+        btn.dataset.id = e.id;
+
+        btn.innerHTML = `
+          <div class="emotionTop">
+            <div>
+              <div class="emotionKR">${e.icon} ${e.kr}</div>
+              <div class="emotionEN">${e.en}</div>
+            </div>
+            <div class="tag ${e.pleasant ? "good":"bad"}">${e.pleasant ? "기분 좋음":"기분 힘듦"}</div>
+          </div>
+        `;
+        btn.onclick = () => {
+          formEmotionId = e.id;
+          updateEmotionSelection();
+        };
+        emotionGrid.appendChild(btn);
+      });
+    }
+
+    function updateEmotionSelection(){
+      [...emotionGrid.querySelectorAll(".emotionCard")].forEach(btn => {
+        btn.classList.toggle("selected", btn.dataset.id === formEmotionId);
+      });
+    }
+
+    function renderIntensityRow(){
+      intensityRow.innerHTML = "";
+      INTENSITY_LABELS.forEach(it => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "intBtn";
+        b.dataset.v = String(it.v);
+        b.innerHTML = `${it.v}<small>${it.label}</small>`;
+        b.onclick = () => {
+          formIntensity = it.v;
+          updateIntensitySelection();
+        };
+        intensityRow.appendChild(b);
+      });
+    }
+    function updateIntensitySelection(){
+      [...intensityRow.querySelectorAll(".intBtn")].forEach(btn=>{
+        btn.classList.toggle("selected", Number(btn.dataset.v) === formIntensity);
+      });
+    }
+
+    function openEditor(id=null){
+      editingId = id;
+      formEmotionId = null;
+      formIntensity = null;
+      formStarred = false;
+
+      // defaults
+      monthSelect.value = "";
+      eventInput.value = "";
+
+      if(id){
+        const m = state.moments.find(x=>x.id===id);
+        if(!m) return;
+        editTitle.textContent = "순간 수정";
+        monthSelect.value = String(m.month);
+        eventInput.value = m.event || "";
+        formEmotionId = m.emotionId;
+        formIntensity = m.intensity;
+        formStarred = !!m.starred;
+      } else {
+        editTitle.textContent = "순간 추가";
+        // prefill month suggestion: next month or current? keep empty for low load
+      }
+
+      updateEmotionSelection();
+      updateIntensitySelection();
+      updateStarButton();
+
+      // Count rule: if already 8, prevent new
+      if(!id && momentCount() >= 8){
+        toast("최대 8개까지 가능해요. 수정하거나 삭제해 주세요 🙂");
+        return;
+      }
+
+      showScreen("edit");
+    }
+
+    function updateStarButton(){
+      btnToggleStar.textContent = `별표: ${formStarred ? "켜짐(★)" : "꺼짐"}`;
+      btnToggleStar.className = "btn secondary";
+    }
+
+    btnToggleStar.addEventListener("click", ()=>{
+      if(formStarred){
+        formStarred = false;
+        updateStarButton();
+        return;
+      }
+      // turning on
+      const currentStars = starCount();
+      // if editing an already-starred moment, currentStars already includes it. but formStarred false means it won't.
+      // To be safe: calculate stars excluding the editing moment if it is starred in state
+      let stars = currentStars;
+      if(editingId){
+        const existing = state.moments.find(m=>m.id===editingId);
+        if(existing && existing.starred) stars -= 1;
+      }
+      if(stars >= 4){
+        toast("별표는 최대 4개까지 가능해요 🙂");
+        return;
+      }
+      formStarred = true;
+      updateStarButton();
+    });
+
+    btnCancelEdit.addEventListener("click", ()=>{
+      showScreen("dashboard");
+      renderDashboard();
+    });
+
+    // Gentle "name" warning heuristic (optional)
+    function looksLikeNameOrProfanity(text){
+      if(!text) return false;
+      const t = text.trim();
+      if(t.length < 2) return false;
+      // Simple patterns for warning (NOT blocking):
+      const badWords = /(씨발|ㅅㅂ|병신|ㅂㅅ|좆|개새|꺼져|죽어)/i;
+      if(badWords.test(t)) return true;
+      // Likely real name mention patterns: "OO야", "OO이" etc (very rough)
+      const nameLike = /[가-힣]{2,4}(야|이|이가|이랑|이와|에게)/;
+      if(nameLike.test(t)) return true;
+      return false;
+    }
+
+    btnSaveMoment.addEventListener("click", ()=>{
+      const month = Number(monthSelect.value);
+      const eventText = (eventInput.value || "").trim();
+      const emoId = formEmotionId;
+      const intensity = formIntensity;
+
+      if(!month || month < 1 || month > 12){
+        toast("월을 선택해 주세요.");
+        return;
+      }
+      if(!emoId){
+        toast("감정을 선택해 주세요.");
+        return;
+      }
+      if(!intensity || intensity < 1 || intensity > 5){
+        toast("강도(1~5)를 선택해 주세요.");
+        return;
+      }
+
+      // Soft warning only
+      if(looksLikeNameOrProfanity(eventText)){
+        toast("안내: 실제 이름/욕설은 쓰지 않아요 🙂 (수정해도 좋아요)");
+        // Do not block; allow save for classroom flow
+      }
+
+      const emo = getEmotion(emoId);
+      const pleasant = !!emo?.pleasant;
+
+      // star constraint (max 4)
+      if(formStarred){
+        let stars = starCount();
+        if(editingId){
+          const existing = state.moments.find(m=>m.id===editingId);
+          if(existing && existing.starred) stars -= 1;
+        }
+        if(stars >= 4){
+          toast("별표는 최대 4개까지 가능해요 🙂");
+          formStarred = false;
+          updateStarButton();
+        }
+      }
+
+      if(editingId){
+        const m = state.moments.find(x=>x.id===editingId);
+        if(!m) return;
+        m.month = month;
+        m.event = eventText;
+        m.emotionId = emoId;
+        m.intensity = intensity;
+        m.pleasant = pleasant;
+        m.starred = !!formStarred;
+      } else {
+        if(momentCount() >= 8){
+          toast("최대 8개까지 가능해요 🙂");
+          return;
+        }
+        state.moments.push({
+          id: uid(),
+          month,
+          event: eventText,
+          emotionId: emoId,
+          intensity,
+          pleasant,
+          starred: !!formStarred,
+          createdAt: Date.now()
+        });
+      }
+
+      save();
+      toast(editingId ? "수정했어요." : "추가했어요.");
+      showScreen("dashboard");
+      renderDashboard();
+    });
+
+    // =========================================================
+    // Graph (Canvas)
+    // =========================================================
+    const canvas = byId("graphCanvas");
+    const ctx = canvas.getContext("2d");
+    const tooltip = byId("graphTooltip");
+    const btnBackFromGraph = byId("btnBackFromGraph");
+    const btnSavePNG = byId("btnSavePNG");
+
+    // Cache hit areas for tooltip
+    let pointHits = []; // {x,y,r,moment}
+
+    function scaleCanvasToDevice(){
+      // Keep internal resolution crisp on high-DPI
+      const dpr = Math.max(1, Math.min(2, window.devicePixelRatio || 1));
+      const cssWidth = canvas.clientWidth || 900;
+      const aspect = 520/900;
+      const cssHeight = Math.round(cssWidth * aspect);
+
+      canvas.style.height = cssHeight + "px";
+
+      canvas.width = Math.round(cssWidth * dpr);
+      canvas.height = Math.round(cssHeight * dpr);
+      ctx.setTransform(dpr,0,0,dpr,0,0);
+    }
+
+    function monthToX(month, plot){
+      const {left, width} = plot;
+      const step = width / 11; // 12 points (1..12) spans 11 steps
+      return left + (month-1)*step;
+    }
+
+    function yFromMoment(m, plot){
+      // y=+intensity for pleasant, -intensity for unpleasant; map to canvas coordinates
+      const {midY, unit} = plot; // unit: pixels per intensity step
+      const v = (m.pleasant ? m.intensity : -m.intensity);
+      return midY - v * unit;
+    }
+
+    function drawRoundedRect(x,y,w,h,r){
+      ctx.beginPath();
+      ctx.moveTo(x+r,y);
+      ctx.arcTo(x+w,y,x+w,y+h,r);
+      ctx.arcTo(x+w,y+h,x,y+h,r);
+      ctx.arcTo(x,y+h,x,y,r);
+      ctx.arcTo(x,y,x+w,y,r);
+      ctx.closePath();
+    }
+
+    function drawGraph(){
+      scaleCanvasToDevice();
+      pointHits = [];
+
+      const w = canvas.clientWidth || 900;
+      const h = parseFloat(canvas.style.height) || 520;
+
+      // Background
+      ctx.clearRect(0,0,w,h);
+
+      // Plot area
+      const pad = 34;
+      const plot = {
+        left: pad + 14,
+        right: w - pad,
+        top: pad,
+        bottom: h - pad - 10,
+      };
+      plot.width = plot.right - plot.left;
+      plot.height = plot.bottom - plot.top;
+      plot.midY = plot.top + plot.height/2;
+      plot.unit = (plot.height/2 - 22) / 5; // intensity 1..5
+      // Soft gradient background inside plot
+      const grd = ctx.createLinearGradient(0, plot.top, 0, plot.bottom);
+      grd.addColorStop(0, "rgba(34,197,94,0.08)");
+      grd.addColorStop(0.5, "rgba(96,165,250,0.06)");
+      grd.addColorStop(1, "rgba(239,68,68,0.08)");
+
+      drawRoundedRect(plot.left-10, plot.top-10, plot.width+20, plot.height+20, 16);
+      ctx.fillStyle = grd;
+      ctx.fill();
+      ctx.strokeStyle = "rgba(226,232,240,0.95)";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      // Grid lines
+      ctx.save();
+      ctx.strokeStyle = "rgba(148,163,184,0.25)";
+      ctx.lineWidth = 1;
+
+      // Horizontal lines for intensity levels
+      for(let i=-5;i<=5;i++){
+        const y = plot.midY - i*plot.unit;
+        ctx.beginPath();
+        ctx.moveTo(plot.left, y);
+        ctx.lineTo(plot.right, y);
+        ctx.stroke();
+      }
+
+      // Mid line emphasized
+      ctx.strokeStyle = "rgba(15,23,42,0.22)";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(plot.left, plot.midY);
+      ctx.lineTo(plot.right, plot.midY);
+      ctx.stroke();
+
+      // Vertical month ticks
+      ctx.strokeStyle = "rgba(148,163,184,0.22)";
+      ctx.lineWidth = 1;
+      for(let m=1;m<=12;m++){
+        const x = monthToX(m, plot);
+        ctx.beginPath();
+        ctx.moveTo(x, plot.top);
+        ctx.lineTo(x, plot.bottom);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Axes labels
+      ctx.save();
+      ctx.fillStyle = "rgba(100,116,139,0.95)";
+      ctx.font = "12px system-ui, -apple-system, Segoe UI, Roboto, Arial";
+      ctx.textAlign = "center";
+      for(let m=1;m<=12;m++){
+        const x = monthToX(m, plot);
+        ctx.fillText(String(m), x, plot.bottom + 18);
+      }
+
+      ctx.textAlign = "left";
+      ctx.fillText("기분 좋음(위)  +  에너지(1~5)", plot.left, plot.top - 14);
+      ctx.textAlign = "left";
+      ctx.fillText("기분 힘듦(아래)  +  에너지(1~5)", plot.left, plot.bottom + 36);
+      ctx.restore();
+
+      // Sort by month for line
+      const ms = [...state.moments].sort((a,b)=> (a.month-b.month) || (a.createdAt-b.createdAt));
+      if(ms.length === 0) return;
+
+      // Create points
+      const pts = ms.map(m => ({
+        m,
+        x: monthToX(m.month, plot),
+        y: yFromMoment(m, plot),
+      }));
+
+      // Smooth line (simple quadratic smoothing)
+      ctx.save();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = "rgba(17,24,39,0.72)";
+      ctx.shadowColor = "rgba(15,23,42,0.15)";
+      ctx.shadowBlur = 10;
+      ctx.beginPath();
+      ctx.moveTo(pts[0].x, pts[0].y);
+      for(let i=1;i<pts.length;i++){
+        const prev = pts[i-1];
+        const curr = pts[i];
+        const cx = (prev.x + curr.x)/2;
+        const cy = (prev.y + curr.y)/2;
+        ctx.quadraticCurveTo(prev.x, prev.y, cx, cy);
+      }
+      // last segment
+      const last = pts[pts.length-1];
+      ctx.lineTo(last.x, last.y);
+      ctx.stroke();
+      ctx.restore();
+
+      // Draw points + labels
+      pts.forEach(p => {
+        const emo = getEmotion(p.m.emotionId);
+        const r = 7;
+        // point fill: pleasant/unpleasant
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, r, 0, Math.PI*2);
+        ctx.fillStyle = p.m.pleasant ? "rgba(34,197,94,0.95)" : "rgba(239,68,68,0.95)";
+        ctx.shadowColor = "rgba(15,23,42,0.15)";
+        ctx.shadowBlur = 10;
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = "rgba(255,255,255,0.95)";
+        ctx.stroke();
+        ctx.restore();
+
+        // star mark
+        if(p.m.starred){
+          ctx.save();
+          ctx.fillStyle = "rgba(251,191,36,0.98)";
+          ctx.font = "16px system-ui, -apple-system, Segoe UI, Roboto, Arial";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText("★", p.x, p.y - 18);
+          ctx.restore();
+        }
+
+        // default label only for intensity >=4
+        if(p.m.intensity >= 4){
+          const label = `${emo ? emo.en : ""} (${emo ? emo.kr : ""})`;
+          ctx.save();
+          ctx.fillStyle = "rgba(15,23,42,0.90)";
+          ctx.font = "12px system-ui, -apple-system, Segoe UI, Roboto, Arial";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "bottom";
+          ctx.fillText(label, p.x, p.y - 10 - (p.m.starred ? 14 : 0));
+          ctx.restore();
+        }
+
+        pointHits.push({ x:p.x, y:p.y, r: 12, moment: p.m });
+      });
+    }
+
+    function showTooltipAt(hit, clientX, clientY){
+      const m = hit.moment;
+      const emo = getEmotion(m.emotionId);
+      const eventText = (m.event && m.event.trim()) ? m.event.trim() : "(사건 입력 없음)";
+      const pleasantText = m.pleasant ? "기분 좋음" : "기분 힘듦";
+      const intLabel = INTENSITY_LABELS.find(x=>x.v===m.intensity)?.label || String(m.intensity);
+
+      tooltip.innerHTML = `
+        <b>${m.month}월 · ${emo ? (emo.icon+" "+emo.kr+" / "+emo.en) : ""}</b>
+        <div class="row">${pleasantText} · 강도 ${m.intensity} (${intLabel}) ${m.starred ? " · ★ 중요" : ""}</div>
+        <div class="row">사건: ${escapeHtml(eventText)}</div>
+      `;
+
+      tooltip.style.display = "block";
+
+      // Position tooltip near click, constrained
+      const wrap = canvas.parentElement.getBoundingClientRect();
+      const maxLeft = wrap.width - 380;
+      const relX = Math.max(12, Math.min(maxLeft, clientX - wrap.left - 12));
+      const relY = Math.max(12, Math.min(wrap.height - 120, clientY - wrap.top - 12));
+      tooltip.style.left = relX + "px";
+      tooltip.style.top = relY + "px";
+    }
+
+    function hideTooltip(){
+      tooltip.style.display = "none";
+    }
+
+    function findHit(clientX, clientY){
+      const rect = canvas.getBoundingClientRect();
+      const x = clientX - rect.left;
+      const y = clientY - rect.top;
+      // Our drawing coords are in CSS pixels (since we transform DPR)
+      for(const h of pointHits){
+        const dx = x - h.x;
+        const dy = y - h.y;
+        if(dx*dx + dy*dy <= h.r*h.r) return h;
+      }
+      return null;
+    }
+
+    canvas.addEventListener("click", (e)=>{
+      const hit = findHit(e.clientX, e.clientY);
+      if(hit) showTooltipAt(hit, e.clientX, e.clientY);
+      else hideTooltip();
+    });
+    canvas.addEventListener("touchstart", (e)=>{
+      const t = e.touches[0];
+      const hit = findHit(t.clientX, t.clientY);
+      if(hit) showTooltipAt(hit, t.clientX, t.clientY);
+      else hideTooltip();
+    }, { passive:true });
+
+    window.addEventListener("keydown", (e)=>{
+      if(e.key === "Escape") hideTooltip();
+    });
+
+    btnBackFromGraph.addEventListener("click", ()=>{
+      hideTooltip();
+      showScreen("dashboard");
+      renderDashboard();
+    });
+
+    btnSavePNG.addEventListener("click", ()=>{
+      // Export canvas to PNG (use internal pixel data; we rendered at DPR but setTransform ensures quality)
+      const link = document.createElement("a");
+      const data = canvas.toDataURL("image/png");
+      link.href = data;
+      link.download = "my_emotion_graph.png";
+      link.click();
+      toast("PNG로 저장했어요.");
+    });
+
+    // =========================================================
+    // Sentences
+    // =========================================================
+    const sentenceList = byId("sentenceList");
+    const btnBackFromSentences = byId("btnBackFromSentences");
+    const btnCopyAll = byId("btnCopyAll");
+
+    function buildSentence(m){
+      const emo = getEmotion(m.emotionId);
+      const monthText = monthToEnglish(m.month);
+      const emotionEn = emo ? emo.en : "happy";
+      const eventText = (m.event && m.event.trim()) ? m.event.trim() : "a school event";
+      // Keep eventText safe: strip line breaks
+      const ev = eventText.replace(/\s+/g, " ").trim();
+      return `In ${monthText}, I felt ${emotionEn} because ${ev}.`;
+    }
+    function monthToEnglish(month){
+      // Simple and safe for beginners
+      // 1월 -> January, etc.
+      const months = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+      return months[month-1] || "January";
+    }
+
+    function renderSentences(){
+      sentenceList.innerHTML = "";
+      const ms = [...state.moments].sort((a,b)=> (a.month-b.month) || (a.createdAt-b.createdAt));
+      ms.forEach(m=>{
+        const s = buildSentence(m);
+        const emo = getEmotion(m.emotionId);
+
+        const card = document.createElement("div");
+        card.className = "sentCard";
+
+        const left = document.createElement("div");
+        left.className = "sentText";
+        left.innerHTML = `<b>${m.month}월</b> · ${emo ? `${emo.kr}(${emo.en})` : ""}<br/>${escapeHtml(s)}`;
+
+        const actions = document.createElement("div");
+        actions.style.display = "flex";
+        actions.style.gap = "8px";
+
+        const copyBtn = document.createElement("button");
+        copyBtn.className = "iconBtn";
+        copyBtn.title = "복사";
+        copyBtn.innerHTML = `<span class="icon">📋</span>`;
+        copyBtn.onclick = async ()=>{
+          await copyText(s);
+          toast("문장을 복사했어요.");
+        };
+
+        actions.appendChild(copyBtn);
+
+        card.appendChild(left);
+        card.appendChild(actions);
+
+        sentenceList.appendChild(card);
+      });
+    }
+
+    btnBackFromSentences.addEventListener("click", ()=>{
+      showScreen("dashboard");
+      renderDashboard();
+    });
+
+    btnCopyAll.addEventListener("click", async ()=>{
+      const ms = [...state.moments].sort((a,b)=> (a.month-b.month) || (a.createdAt-b.createdAt));
+      const all = ms.map(buildSentence).join("\n");
+      await copyText(all);
+      toast("전체 문장을 복사했어요.");
+    });
+
+    async function copyText(text){
+      try{
+        await navigator.clipboard.writeText(text);
+      }catch(e){
+        // Fallback
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        ta.remove();
+      }
+    }
+
+    // =========================================================
+    // Reflection
+    // =========================================================
+    const overallOpts = byId("overallOpts");
+    const nextOpts = byId("nextOpts");
+    const finalReflectionText = byId("finalReflectionText");
+    const btnBackFromReflection = byId("btnBackFromReflection");
+    const btnCopyReflection = byId("btnCopyReflection");
+    const btnReset = byId("btnReset");
+
+    let overallChoice = "괜찮은";
+    let nextChoice = "차분한";
+
+    const OVERALL_CHOICES = ["행복한", "힘든", "괜찮은"];
+    const NEXT_CHOICES = ["차분한", "기쁜", "뿌듯한", "편안한"];
+
+    function renderReflectionOptions(){
+      overallOpts.innerHTML = "";
+      nextOpts.innerHTML = "";
+
+      OVERALL_CHOICES.forEach(v=>{
+        const lab = document.createElement("label");
+        lab.className = "opt";
+        lab.innerHTML = `<input type="radio" name="overall" value="${v}"> ${v}`;
+        lab.querySelector("input").checked = (v === overallChoice);
+        lab.addEventListener("click", ()=>{
+          overallChoice = v;
+          updateReflectionText();
+        });
+        overallOpts.appendChild(lab);
+      });
+
+      NEXT_CHOICES.forEach(v=>{
+        const lab = document.createElement("label");
+        lab.className = "opt";
+        lab.innerHTML = `<input type="radio" name="next" value="${v}"> ${v}`;
+        lab.querySelector("input").checked = (v === nextChoice);
+        lab.addEventListener("click", ()=>{
+          nextChoice = v;
+          updateReflectionText();
+        });
+        nextOpts.appendChild(lab);
+      });
+      updateReflectionText();
+    }
+
+    function updateReflectionText(){
+      const t = `올해 내 기분은 ${overallChoice} 해였어요. 내년에 나는 ${nextChoice} 기분을 더 느끼고 싶어요.`;
+      finalReflectionText.textContent = t;
+    }
+
+    btnBackFromReflection.addEventListener("click", ()=>{
+      showScreen("dashboard");
+      renderDashboard();
+    });
+
+    btnCopyReflection.addEventListener("click", async ()=>{
+      const t = finalReflectionText.textContent || "";
+      await copyText(t);
+      toast("성찰 문장을 복사했어요.");
+    });
+
+    btnReset.addEventListener("click", ()=>{
+      if(!confirm("정말 처음부터 다시 할까요? (모든 기록이 삭제됩니다)")) return;
+      state.moments = [];
+      save();
+      toast("초기화했어요.");
+      showScreen("welcome");
+      updateTopbar();
+    });
+
+    // =========================================================
+    // Navigation buttons
+    // =========================================================
+    byId("btnStart").addEventListener("click", ()=>{
+      showScreen("dashboard");
+      renderDashboard();
+    });
+
+    byId("btnLoadDemo").addEventListener("click", ()=>{
+      // Add 4 demo moments if empty
+      if(state.moments.length > 0){
+        toast("이미 기록이 있어요 🙂");
+        return;
+      }
+      const demo = [
+        { month:3,  event:"체육대회", emotionId:"excited", intensity:4, starred:true },
+        { month:6,  event:"시험 기간", emotionId:"nervous", intensity:4, starred:false },
+        { month:9,  event:"친구와 화해", emotionId:"happy", intensity:3, starred:true },
+        { month:12, event:"학년 마무리", emotionId:"proud", intensity:4, starred:true },
+      ].map(d=>{
+        const emo = getEmotion(d.emotionId);
+        return {
+          id: uid(),
+          month: d.month,
+          event: d.event,
+          emotionId: d.emotionId,
+          intensity: d.intensity,
+          pleasant: !!emo?.pleasant,
+          starred: d.starred,
+          createdAt: Date.now() + Math.random()*1000
+        };
+      });
+      state.moments = demo;
+      save();
+      toast("연습 예시를 넣었어요.");
+      showScreen("dashboard");
+      renderDashboard();
+    });
+
+    btnAddMoment.addEventListener("click", ()=> openEditor(null));
+    btnGraph.addEventListener("click", ()=>{
+      if(momentCount() < 4){
+        toast("최소 4개는 선택해 주세요 🙂");
+        return;
+      }
+      showScreen("graph");
+      hideTooltip();
+      drawGraph();
+    });
+    btnSentences.addEventListener("click", ()=>{
+      if(momentCount() < 4){
+        toast("최소 4개는 선택해 주세요 🙂");
+        return;
+      }
+      showScreen("sentences");
+      renderSentences();
+    });
+    btnReflection.addEventListener("click", ()=>{
+      if(momentCount() < 4){
+        toast("최소 4개는 선택해 주세요 🙂");
+        return;
+      }
+      showScreen("reflection");
+      renderReflectionOptions();
+    });
+
+    // =========================================================
+    // Utilities
+    // =========================================================
+    function escapeHtml(str){
+      return String(str)
+        .replaceAll("&","&amp;")
+        .replaceAll("<","&lt;")
+        .replaceAll(">","&gt;")
+        .replaceAll('"',"&quot;")
+        .replaceAll("'","&#039;");
+    }
+
+    // =========================================================
+    // Boot
+    // =========================================================
+    initMonthOptions();
+    renderEmotionGrid();
+    renderIntensityRow();
+
+    load();
+    updateTopbar();
+
+    // If user refreshes while in other screens, keep them at dashboard if moments exist
+    // but default is welcome for classroom friendliness.
+    // (Teacher can start at welcome each time)
+    // We keep welcome always on load.
+
+    // Make sure dashboard reflects limits
+    // (not showing yet, but keep consistent)
+    renderDashboard();
+
+    // Responsive redraw
+    window.addEventListener("resize", ()=>{
+      if(screens.graph.classList.contains("active")){
+        drawGraph();
+      }
+    });
+  </script>
+</body>
+</html>
